@@ -1,0 +1,22 @@
+{
+  "name": "erpnext-procurement-automation",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "cucumber-js",
+    "test:dry-run": "cucumber-js --dry-run",
+    "test:headed": "HEADLESS=false cucumber-js --tags '@purchase-order' --format html:reports/purchase-order.html",
+    "typecheck": "tsc --noEmit"
+  },
+  "private": true,
+  "description": "One focused ERPNext Purchase Order workflow assessment.",
+  "dependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "dotenv": "^18.0.10",
+    "playwright": "^1.65.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "materialRequest": {
+    "company": "Test",
+    "warehouse": "Stores - T",
+    "buyingPriceList": "Standard Buying"
+  },
+  "supplier": "QA Test Supplier",
+  "expected": {
+    "items": [
+      {
+        "item_code": "QA-PO-ITEM",
+        "uom": "Nos",
+        "qty": 2,
+        "rate": 100,
+        "amount": 200
+      }
+    ],
+    "total": 200,
+    "grand_total": 200
+  }
+}
