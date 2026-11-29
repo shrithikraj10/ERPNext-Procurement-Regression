@@ -112,3 +112,7 @@ Use the same baseline master data for the follow-ups unless their setup specifie
 Start the video by showing PO-001 and explaining its business risk, strategy, and expected outcomes. Briefly show the prepared runner and fixture, then implement the feature, Page Object, and step definitions. Run PO-001 headed and match the result and generated IDs to the case above. A second run can demonstrate independent test data if recording time allows.
 
 Submit an accessible video link and a public GitHub repository link. Include the automation sources used in the recording and this written test design in the repository. Include the README, lockfile, and example environment configuration so an evaluator can set up the project.
+
+## Regression extension
+
+The development framework now includes a single additional scenario, `features/partial_fulfilment.feature`, combining the partial-order and fully-ordered picker coverage from PO-007 and PO-004. It uses a fresh 100-unit Material Request and two submitted Purchase Orders (60 and 40 units), checking persisted quantities, statuses and exact source-row references. It retains PO-001 as a separate smoke scenario. The extended workflow is implemented but requires live verification; picker exclusion is not proof of server-side over-order rejection.

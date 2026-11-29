@@ -8,7 +8,7 @@ Creating a Purchase Order from a Material Request is a high-value procurement fl
 
 ## Design choices
 
-- One feature and two scenarios, with separate Page Objects for sign-in and the Purchase Order workflow.
+- Two feature files with one scenario each, with separate Page Objects for sign-in and the Purchase Order workflow.
 - Gherkin describes the procurement outcome; Playwright implementation details stay in the page object.
 - Test data is externalised in [test-data/purchase-order.json](test-data/purchase-order.json), not embedded in steps or page methods.
 - The Given step creates and submits a new Purchase Material Request through the authenticated Frappe API. It passes the generated ID into the browser flow.
@@ -53,9 +53,9 @@ The headed command retains the QA transactions on the trial for inspection. It w
 
 ```text
 features/                 Business-readable Gherkin
-step-definitions/         Thin glue between Gherkin and page object
+step-definitions/         Shared purchase order steps and regression-specific glue
 pages/                    Login and Purchase Order Page Objects
-support/                  Browser lifecycle, Cucumber world and Material Request setup
+support/                  Browser lifecycle, scenario state, fixture and validation utilities
 test-data/                Editable test fixture
 docs/                     Test strategy, test cases and coverage
 ```
@@ -87,11 +87,23 @@ cp reports/purchase-order.html reports/run-2.html
 
 Separate reports are not automatically merged. Compare the logged MR and PO identifiers and reconciled quantities across runs.
 
-### Validation status at packaging
+### Validation status of the initial development package
 
 - TypeScript syntax transpilation: passed for six source files using the locally available TypeScript 5.8.3 compiler.
 - Static step matching: 29 feature steps across two scenarios each matched exactly one registered expression (simple static matching, not a Cucumber dry run).
 - Full dependency-aware typecheck and Cucumber dry run: not executed; the locked npm dependencies could not be installed in the packaging environment.
 - Live ERPNext execution: not performed. Verify the quantity grid editor, search endpoint and response shape, persisted field values, and permissions on your deployment. Fix any observed issues without weakening the business assertions.
 
-Changed source files: `support/world.ts`, `pages/purchase_order.page.ts`, `step-definitions/purchase_order.steps.ts`, `features/purchase_order.feature`. Original dependencies, login, hooks, fixture and JSON data remain unchanged.
+## Regression architecture
+
+- `features/purchase_order.feature`: original smoke scenario.
+- `features/partial_fulfilment.feature`: single additional regression scenario.
+- `step-definitions/purchase_order.steps.ts`: original and shared steps, including submitted PO tracking.
+- `step-definitions/partial_fulfilment.steps.ts`: five regression-specific steps.
+- `pages/purchase_order.page.ts`: shared UI actions, including quantity editing and request eligibility checks.
+- `support/expected-order.ts`: quantity-based fixture expectations.
+- `support/document-reader.ts`: authenticated persisted-document reads.
+- `support/procurement-validator.ts`: reconciliation and traceability assertions.
+- `support/world.ts`: scenario-scoped state, including the list of submitted order IDs.
+
+The existing Cucumber glob patterns discover both features and both step files without configuration changes. Shared steps are registered once. This refactor separates responsibilities without changing the two business scenarios or adding dependencies. Full typechecking, Cucumber dry-run and live verification of the refactored version remain pending.
