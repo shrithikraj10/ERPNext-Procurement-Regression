@@ -99,7 +99,8 @@ Separate reports are not automatically merged. Compare the logged MR and PO iden
 - `features/purchase_order.feature`: original smoke scenario.
 - `features/partial_fulfilment.feature`: single additional regression scenario.
 - `step-definitions/purchase_order.steps.ts`: original and shared steps, including submitted PO tracking.
-- `step-definitions/partial_fulfilment.steps.ts`: seven regression-specific steps, including the configurable second-order quantity.
+- `step-definitions/partial_fulfilment.steps.ts`: seven short step registrations that delegate to the workflow module.
+- `support/partial-fulfilment.workflow.ts`: reusable implementations for request creation, quantity editing, financial validation, reconciliation, sourcing eligibility and JSON-driven quantity variation. The optional JSON file is read only when a configured-quantity step executes, so the positive-only workflow can run independently.
 - `pages/purchase_order.page.ts`: shared UI actions, including quantity editing and request eligibility checks.
 - `support/expected-order.ts`: quantity-based fixture expectations.
 - `support/document-reader.ts`: authenticated persisted-document reads.
@@ -144,3 +145,7 @@ ALLOW_PO_SUBMISSION=true FILL_BROWSER_WINDOW=false npm run test:recording
 ```
 
 Set the quantity in test-data/partial-fulfilment.json before each run. The wrapper accepts REPORT_PATH and TEST_TAGS so evidence from separate executions can be preserved without copying or overwriting the same report. Non-macOS runs and headless runs retain the default viewport. These additions do not alter the feature specifications, fixtures or procurement assertions. macOS behaviour has not been live-tested in this development environment.
+
+### Workflow separation update
+
+The AI-assisted development copy now restores the reusable partial-fulfilment workflow module and the short step registrations. The existing feature expressions, business assertions, test data, browser presentation settings and report wrapper remain unchanged. This refactor was statically checked for step matching; dependency-aware typecheck and live ERPNext execution still require local verification. Preserve the authorized starting input and follow the recording project's assistance and disclosure rules.
