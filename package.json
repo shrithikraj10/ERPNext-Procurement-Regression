@@ -5,7 +5,8 @@
     "test": "cucumber-js",
     "test:dry-run": "cucumber-js --dry-run",
     "test:headed": "HEADLESS=false cucumber-js --tags '@purchase-order' --format html:reports/purchase-order.html",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:recording": "sh scripts/recording.sh"
   },
   "private": true,
   "description": "One focused ERPNext Purchase Order workflow assessment.",

@@ -129,3 +129,18 @@ ALLOW_PO_SUBMISSION=true HEADLESS=false npm test -- --tags '@regression' --forma
 Expected: PASS / expected business-rule rejection (failed positive scenario) / PASS, subject to environment configuration. If the excessive order is accepted, inspect the persisted state and stop further transactions until understood. For the negative run, verify that the Material Request still has 60 ordered and 40 outstanding and that the attempted PO is not submitted (a draft may remain). Restoring the JSON and running again uses new documents; it does not repair the previous rejected draft. The generated reports are ignored by Git. Keep credentials and personal data out of shared artifacts.
 
 This update has not been verified by live ERPNext execution. Preserve the authorized starting input separately and disclose AI-assisted development as required.
+
+## macOS presentation and privacy setup
+
+The AI-assisted development update includes visual masking of the login email input, normal-window Chromium sizing to the available macOS desktop area (using the Chrome DevTools Protocol), and a recording convenience script. These are presentation utilities, not new procurement assertions. The script hides PyCharm before launching the tests, creates the report directory, and restores PyCharm while retaining the test exit status. It requires the standard PyCharm process name and macOS Automation/Accessibility permission for System Events. Keep the Dock and menu bar auto-hide settings disabled if both must remain visible; the framework does not change system preferences. Normal-window bounds are best-effort with respect to macOS display and Dock configuration and need local verification. Email masking is visual only; inspect application pages and reports for other personal information before sharing.
+
+```bash
+# Full smoke and regression suite; default report path:
+ALLOW_PO_SUBMISSION=true npm run test:recording
+# Regression only, with a distinct report path:
+ALLOW_PO_SUBMISSION=true TEST_TAGS='@regression' REPORT_PATH=reports/positive-run.html npm run test:recording
+# Troubleshooting: restore the default Playwright viewport if needed:
+ALLOW_PO_SUBMISSION=true FILL_BROWSER_WINDOW=false npm run test:recording
+```
+
+Set the quantity in test-data/partial-fulfilment.json before each run. The wrapper accepts REPORT_PATH and TEST_TAGS so evidence from separate executions can be preserved without copying or overwriting the same report. Non-macOS runs and headless runs retain the default viewport. These additions do not alter the feature specifications, fixtures or procurement assertions. macOS behaviour has not been live-tested in this development environment.

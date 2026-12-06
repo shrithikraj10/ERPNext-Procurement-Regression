@@ -25,6 +25,11 @@ export class LoginPage {
         const login = new URL(this.page.url());
         assert.equal(login.origin + login.pathname, destination.origin + "/login", "Unexpected ERPNext login page");
 
+        // Visual privacy only: keep the actual input value for authentication.
+        await this.locators.email.evaluate(element => {
+            element.style.setProperty("-webkit-text-security", "disc", "important");
+            element.setAttribute("autocomplete", "off");
+        });
         await this.locators.email.fill(email);
         await this.locators.password.fill(password);
         await this.locators.continueButton.click();

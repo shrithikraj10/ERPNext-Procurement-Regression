@@ -11,9 +11,38 @@ Before(async function (this: CustomWorld, { pickle }) {
         assert.equal(process.env.ALLOW_PO_SUBMISSION, "true", "Set ALLOW_PO_SUBMISSION=true to run this scenario on the ERPNext trial");
     }
 
-    this.browser = await chromium.launch({ headless: process.env.HEADLESS !== "false" });
-    this.context = await this.browser.newContext();
+    const headless = process.env.HEADLESS !== "false";
+    const fillWindow = !headless && process.platform === "darwin" &&
+        process.env.FILL_BROWSER_WINDOW !== "false";
+
+    this.browser = await chromium.launch({ headless });
+    this.context = await this.browser.newContext(fillWindow ? { viewport: null } : {});
     this.page = await this.context.newPage();
+
+    if (fillWindow) {
+        // Use the desktop work area rather than entering a fullscreen Space.
+        const area = await this.page.evaluate(() => {
+            const display = window.screen as Screen & { availLeft?: number; availTop?: number };
+            return {
+                left: Math.round(display.availLeft ?? 0),
+                top: Math.round(display.availTop ?? 0),
+                width: Math.round(display.availWidth),
+                height: Math.round(display.availHeight)
+            };
+        });
+        const cdp = await this.context.newCDPSession(this.page);
+        try {
+            const { windowId } = await cdp.send("Browser.getWindowForTarget");
+            await cdp.send("Browser.setWindowBounds", {
+                windowId, bounds: { windowState: "normal" }
+            });
+            await cdp.send("Browser.setWindowBounds", {
+                windowId, bounds: area
+            });
+        } finally {
+            await cdp.detach();
+        }
+    }
     this.purchaseOrder = new PurchaseOrderPage(this.page);
 });
 
