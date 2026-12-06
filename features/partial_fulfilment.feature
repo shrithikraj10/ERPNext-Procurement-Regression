@@ -22,6 +22,8 @@ Feature: Partial and complete Material Request fulfilment
         And selects the configured active Supplier
         Then the Purchase Order contains 40 units with correct financial values
         And each sourced item retains the originating Material Request reference
+        When the procurement officer applies the configured second order quantity
+        Then the Purchase Order contains the configured second order quantity with correct financial values
         When the procurement officer saves and submits the Purchase Order
         Then the Purchase Order should be submitted successfully
         And the Material Request has 100 ordered and 0 outstanding with status "Ordered" and order quantities "60,40"

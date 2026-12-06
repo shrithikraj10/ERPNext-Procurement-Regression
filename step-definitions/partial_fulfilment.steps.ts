@@ -6,6 +6,7 @@ import { expectedOrder } from "../support/expected-order";
 import { reconcileProcurement } from "../support/procurement-validator";
 import type { CustomWorld } from "../support/world";
 import fixture from "../test-data/purchase-order.json";
+import testData from "../test-data/partial-fulfilment.json";
 
 Given("a submitted Purchase Material Request exists for {int} units", async function (this: CustomWorld, quantity: number) {
     await new LoginPage(this.page).signIn(PurchaseOrderPage.listPath);
@@ -37,3 +38,15 @@ Then("the fully ordered Material Request is unavailable for further sourcing", a
     await this.purchaseOrder.verifyRequestUnavailable(this.materialRequest.id);
     this.log(`Fully ordered Material Request ${this.materialRequest.id} is unavailable in the sourcing picker`);
 });
+
+When("the procurement officer applies the configured second order quantity",
+    async function (this: CustomWorld) {
+        this.log(`Attempting second Purchase Order quantity: ${testData.secondOrderQuantity}; Material Request: ${this.materialRequest.id}`);
+        await this.purchaseOrder.updateItemQuantity(testData.secondOrderQuantity);
+    });
+
+Then("the Purchase Order contains the configured second order quantity with correct financial values",
+    async function (this: CustomWorld) {
+        await this.purchaseOrder.verifySourceDetails(expectedOrder(testData.secondOrderQuantity));
+        this.log(`Verified configured second order quantity ${testData.secondOrderQuantity} and financial values before submission`);
+    });

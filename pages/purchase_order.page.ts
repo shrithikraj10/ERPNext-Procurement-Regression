@@ -68,6 +68,10 @@ export class PurchaseOrderPage {
 
     async updateItemQuantity(quantity: number) {
         assert.ok(Number.isFinite(quantity) && quantity > 0, "Quantity must be positive");
+        // Do not reopen the editor when ERPNext has already sourced the requested quantity.
+        // The following feature assertion still checks all financial values.
+        const current = await this.readForm();
+        if (Number(current.items[0]?.qty) === quantity) return;
         const row = this.page.locator('[data-fieldname="items"] .grid-row[data-name]').first();
         const cell = row.locator('.grid-static-col[data-fieldname="qty"]');
         await cell.click({ timeout: 10_000 });
@@ -192,7 +196,14 @@ export class PurchaseOrderPage {
             }, {timeout: 30_000}),
             button.click()
         ]);
-        assert.ok(response.ok(), `Purchase Order ${action} returned HTTP ${response.status()}`);
+        if (!response.ok()) {
+            const error = await response.json().catch(() => ({})) as { exc_type?: string } | null;
+            assert.fail(
+                `Purchase Order ${action} failed. HTTP: ${response.status()}. ` +
+                `Exception: ${error?.exc_type ?? "Unknown"}. ` +
+                `Document: ${new URL(this.page.url()).pathname}`
+            );
+        }
         assert.equal(await response.finished(), null, `Purchase Order ${action} response should finish`);
         return response;
     }

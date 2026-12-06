@@ -65,7 +65,7 @@ docs/                     Test strategy, test cases and coverage
 
 This AI-assisted development copy adds exactly one regression scenario to the original repository. It is for local testing and review; it is not evidence of an independently performed recording. Preserve the original input and disclose prepared changes as required by the applicable project rules.
 
-The additional scenario creates a fresh Material Request for 100 units, submits a 60-unit order and then a 40-unit order, checks both submitted documents and their item-level source references against the persisted Material Request, and checks that the fully ordered request is excluded from the standard sourcing picker. The picker assertion is not a test of server-side rejection of a deliberately excessive order. Assumptions: one item, 1:1 stock UOM conversion, no taxes or discounts, English document statuses, and standard sourcing rules. Verify the applicable ordering allowance and permissions on your authorized QA site before running. Transactions are retained for inspection as in the original project; do not run against production.
+The additional scenario creates a fresh Material Request for 100 units, submits a 60-unit order and then a 40-unit order, checks both submitted documents and their item-level source references against the persisted Material Request, and checks that the fully ordered request is excluded from the standard sourcing picker. The picker assertion is not itself a test of server-side rejection. The data-driven investigation below explicitly attempts an excessive quantity with the same workflow. Assumptions: one item, 1:1 stock UOM conversion, no taxes or discounts, English document statuses, and standard sourcing rules. Verify the applicable ordering allowance and permissions on your authorized QA site before running. Transactions are retained for inspection as in the original project; do not run against production.
 
 ### Run only the new scenario
 
@@ -99,7 +99,7 @@ Separate reports are not automatically merged. Compare the logged MR and PO iden
 - `features/purchase_order.feature`: original smoke scenario.
 - `features/partial_fulfilment.feature`: single additional regression scenario.
 - `step-definitions/purchase_order.steps.ts`: original and shared steps, including submitted PO tracking.
-- `step-definitions/partial_fulfilment.steps.ts`: five regression-specific steps.
+- `step-definitions/partial_fulfilment.steps.ts`: seven regression-specific steps, including the configurable second-order quantity.
 - `pages/purchase_order.page.ts`: shared UI actions, including quantity editing and request eligibility checks.
 - `support/expected-order.ts`: quantity-based fixture expectations.
 - `support/document-reader.ts`: authenticated persisted-document reads.
@@ -107,3 +107,25 @@ Separate reports are not automatically merged. Compare the logged MR and PO iden
 - `support/world.ts`: scenario-scoped state, including the list of submitted order IDs.
 
 The existing Cucumber glob patterns discover both features and both step files without configuration changes. Shared steps are registered once. This refactor separates responsibilities without changing the two business scenarios or adding dependencies. Full typechecking, Cucumber dry-run and live verification of the refactored version remain pending.
+
+## Data-driven ordering investigation (development update)
+
+The AI-assisted development update adds `test-data/partial-fulfilment.json`. Only `secondOrderQuantity` varies; the original demand (100), first order (60), initially sourced balance (40) and final successful reconciliation (100 ordered, 0 outstanding) remain fixed controls. Before submission, the test validates the attempted quantity and financial values. A quantity already matching the sourced value does not need to be re-entered. Failed Save/Submit responses now identify the HTTP status, exception type and current document path.
+
+Use an authorized QA site only. Confirm the effective over-order allowance is zero and no role bypass applies before attempting 50 units. Every run creates new documents and retains them for inspection. Never interpret a locator timeout or unrelated assertion failure as an ordering restriction.
+
+```bash
+mkdir -p reports
+npm run typecheck && npm run test:dry-run
+# With secondOrderQuantity set to 40:
+ALLOW_PO_SUBMISSION=true HEADLESS=false npm test -- --tags '@regression' --format html:reports/positive-run.html
+# Edit secondOrderQuantity to 50, save, and run:
+ALLOW_PO_SUBMISSION=true HEADLESS=false npm test -- --tags '@regression' --format html:reports/over-order-run.html
+# Investigate the actual failed transaction and persisted documents before restoring 40.
+# Set secondOrderQuantity back to 40, save, and run:
+ALLOW_PO_SUBMISSION=true HEADLESS=false npm test -- --tags '@regression' --format html:reports/recovery-run.html
+```
+
+Expected: PASS / expected business-rule rejection (failed positive scenario) / PASS, subject to environment configuration. If the excessive order is accepted, inspect the persisted state and stop further transactions until understood. For the negative run, verify that the Material Request still has 60 ordered and 40 outstanding and that the attempted PO is not submitted (a draft may remain). Restoring the JSON and running again uses new documents; it does not repair the previous rejected draft. The generated reports are ignored by Git. Keep credentials and personal data out of shared artifacts.
+
+This update has not been verified by live ERPNext execution. Preserve the authorized starting input separately and disclose AI-assisted development as required.
