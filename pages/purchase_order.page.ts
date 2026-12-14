@@ -73,10 +73,13 @@ export class PurchaseOrderPage {
         const current = await this.readForm();
         if (Number(current.items[0]?.qty) === quantity) return;
         const row = this.page.locator('[data-fieldname="items"] .grid-row[data-name]').first();
-        const cell = row.locator('.grid-static-col[data-fieldname="qty"]');
-        await cell.click({ timeout: 10_000 });
-        const input = row.locator('input[data-fieldname="qty"]:visible, [data-fieldname="qty"] input:visible');
-        await input.waitFor({ timeout: 10_000 });
+        await row.waitFor({ state: "visible" });
+        await row.scrollIntoViewIfNeeded();
+        const input = row.locator('.form-in-grid input[data-fieldname="qty"]:visible');
+        if (!(await input.isVisible())) {
+            await row.locator(".btn-open-row").click({ timeout: 15_000 });
+        }
+        await input.waitFor({ state: "visible", timeout: 15_000 });
         await input.fill(String(quantity));
         await input.press("Tab");
         await this.page.waitForFunction(expected => {
@@ -85,6 +88,11 @@ export class PurchaseOrderPage {
             return !!item && Number(item.qty) === expected &&
                 Math.abs(Number(item.amount) - expected * Number(item.rate)) < 0.01;
         }, quantity, { timeout: 15_000 });
+        const editor = row.locator(".form-in-grid");
+        if (await editor.isVisible()) {
+            await editor.locator(".grid-collapse-row").click({ timeout: 10_000 });
+            await editor.waitFor({ state: "hidden", timeout: 10_000 });
+        }
         const { items } = await this.readForm();
         assert.equal(Number(items[0].qty), quantity, "Purchase Order quantity was not updated");
     }
@@ -147,7 +155,24 @@ export class PurchaseOrderPage {
     }
 
     async verifySourceDetails(expected: ExpectedOrder) {
-        //Method used to verify the details/ calculations of the PO
+        // Wait for supplier-dependent price and total calculations to settle.
+        try {
+            await this.page.waitForFunction(target => {
+                if (typeof cur_frm === "undefined" || cur_frm.doc?.doctype !== "Purchase Order") return false;
+                const { items, total, grand_total } = cur_frm.doc;
+                return Array.isArray(items) && items.length === target.items.length &&
+                    items.every((item, index) =>
+                        Number(item.qty) === target.items[index].qty &&
+                        Number(item.rate) === target.items[index].rate &&
+                        Number(item.amount) === target.items[index].amount
+                    ) &&
+                    Number(total) === target.total &&
+                    Number(grand_total) === target.grand_total;
+            }, expected, { timeout: 10_000 });
+        } catch (error) {
+            // Preserve the actual-versus-expected assertion diagnostics on timeout.
+            if (!(error instanceof Error) || error.name !== "TimeoutError") throw error;
+        }
         const {items, total, grand_total} = await this.readForm();
         const values = items.map(({ item_code, qty, uom, rate, amount}) => ({item_code, qty, uom, rate, amount}))
         assert.deepEqual(values, expected.items, "The order total should match");
